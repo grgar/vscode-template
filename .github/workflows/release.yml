@@ -53,8 +53,18 @@ jobs:
           cache: npm
       - run: npm ci
       - run: xvfb-run -a npm test
-      - name: Generate release notes
-        run: gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" --jq .body >"$RUNNER_TEMP/notes.md"
+      # The release (draft or published) for this tag must already exist: its body is the
+      # changelog entry for this version. Notes are never generated; fail before publishing.
+      - name: Read release notes from existing GitHub release
+        run: |
+          # Listing (unlike `gh release view`) includes drafts, which the token can see with contents: write.
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq '.[] | select(.tag_name == env.TAG) | @json' | head -n1)
+          if [ -z "$release" ]; then
+            echo "::error::No GitHub release (draft or published) exists for $TAG. Create one first, with the notes to use as the changelog."
+            exit 1
+          fi
+          jq -r '.body // ""' <<<"$release" >"$RUNNER_TEMP/notes.md"
       # CHANGELOG.md is never committed; it ships only inside the .vsix,
       # where the Marketplace renders it as the extension's changelog tab.
       - name: Generate CHANGELOG.md
@@ -76,5 +86,5 @@ jobs:
       - name: Publish to Open VSX
         if: env.OVSX_PAT != ''
         run: npx ovsx publish *.vsix
-      - name: Create GitHub release
-        run: gh release create "$TAG" --notes-file "$RUNNER_TEMP/notes.md" *.vsix
+      - name: Attach .vsix to GitHub release
+        run: gh release upload "$TAG" *.vsix --clobber

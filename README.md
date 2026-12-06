@@ -10,12 +10,14 @@ The main changes are:
 
 ## Releasing
 
-Releases run entirely in GitHub Actions ([release.yml](.github/workflows/release.yml)), triggered by pushing a `v*` tag. Either:
+Releases run entirely in GitHub Actions ([release.yml](.github/workflows/release.yml)), triggered by pushing a `v*` tag. The release notes are written by hand in GitHub first:
 
-- run `make release` locally — computes the next version from `git describe`, tags the current commit, and pushes the tag, or
-- run the **Release** workflow from the Actions tab, which does the same remotely on the branch you run it from (an unsigned tag by the github-actions bot).
+1. Create a GitHub release for the new version's tag (e.g. `v1.2.3`) and save it as a **draft**. Use **Generate release notes** in the form if you like, then edit them. The release body is used as-is as this version's changelog entry. The workflow fails, before publishing anything, if no release (draft or published) exists for the tag, and it never generates notes itself.
+2. Start the release, either by:
+   - publishing the draft, which makes GitHub create the tag and so triggers the workflow, or
+   - leaving it as a draft and pushing the tag: run `make release` locally (computes the next version from `git describe`, tags the current commit, and pushes the tag), or run the **Release** workflow from the Actions tab (does the same remotely on the branch you run it from, an unsigned tag by the github-actions bot). Publish the draft afterwards. The draft's tag must match the tag that gets created.
 
-The workflow then tests, packages, publishes to the Visual Studio Marketplace, and creates a GitHub release with generated notes and the `.vsix` attached. `CHANGELOG.md` is generated from GitHub release notes at build time and ships only inside the `.vsix`, where the Marketplace renders it as the changelog tab — it's never committed. Likewise the `version` in `package.json` is just a `0.0.0` placeholder: each release is packaged with the version from its tag.
+The workflow then tests, packages, publishes to the Visual Studio Marketplace, and attaches the `.vsix` to the existing release. `CHANGELOG.md` is built at release time from this version's release notes followed by every earlier published release, newest first. It ships only inside the `.vsix`, where the Marketplace renders it as the changelog tab, and is never committed. Likewise the `version` in `package.json` is just a `0.0.0` placeholder: each release is packaged with the version from its tag.
 
 Pull requests are built by [ci.yml](.github/workflows/ci.yml), which runs the tests and uploads a `.vsix` (versioned `x.y.z-pr.<PR>.<run>`) as a workflow artifact. Download it from the run's summary page and install it with `code --install-extension`.
 
