@@ -31,6 +31,8 @@ The Visual Studio Marketplace publish uses [trusted publishing](https://develope
 
 For a private repository the policy must be used within 48 hours of creating it, or it expires.
 
+The release job keeps credentials away from untrusted code: the checkout doesn't persist the git token, and `GH_TOKEN` and `OVSX_PAT` are set only on the steps that use them, so `npm ci` install scripts, tests and packaging never see them. CI and release use Node 22 with npm 12, which doesn't run dependency install scripts unless approved.
+
 Optional repository secret:
 
 - `OVSX_PAT` — [open-vsx.org](https://open-vsx.org) token; if set, the extension is also published to Open VSX (the namespace must be claimed once first)
