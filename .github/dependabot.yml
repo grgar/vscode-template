@@ -10,7 +10,7 @@ updates:
         update-types: [minor, patch]
       # These move together (eslint majors need a matching typescript-eslint).
       lint-toolchain:
-        patterns: ["eslint", "typescript", "@typescript-eslint/*"]
+        patterns: ["eslint", "typescript", "typescript-eslint", "@typescript-eslint/*"]
         update-types: [major]
     ignore:
       # Tracks the Node.js that VS Code's extension host runs, not the CI Node.
